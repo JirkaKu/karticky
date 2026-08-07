@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E4E7E2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kartotéka UA — česko-ukrajinská slovíčka</title>
+<style>
+:root{
+  --ink:#16233A;
+  --soft:#5B6780;
+  --field:#E4E7E2;
+  --field2:#D2D9D5;
+  --paper:#FCFBF6;
+  --blue:#1F4B87;
+  --wheat:#E7C463;
+  --wheat2:#C9A03F;
+  --red:#C24238;
+  --green:#2C7A5E;
+  --sh:0 1px 0 rgba(22,35,58,.10), 0 10px 22px -14px rgba(22,35,58,.5);
+  --ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --sr:Georgia,"Times New Roman","Liberation Serif",serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--field);
+  background-image:repeating-linear-gradient(180deg,transparent 0 31px,rgba(22,35,58,.04) 31px 32px);
+  color:var(--ink);font-family:var(--ui);min-height:100vh;min-height:100svh;
+  -webkit-font-smoothing:antialiased;font-size:16px;line-height:1.45;
+}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 40px}
+.topbar{position:sticky;top:0;z-index:20;background:var(--field);padding:12px 16px 10px;border-bottom:1px solid rgba(22,35,58,.08)}
+.topbar-in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.mark{font-weight:800;font-size:18px;letter-spacing:-.02em}
+.mark em{font-style:normal;color:var(--blue)}
+.tally{margin-left:auto;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);font-weight:700}
+
+.syncbtn{margin-left:auto;display:flex;align-items:center;gap:6px;background:var(--paper);border:1.5px solid rgba(22,35,58,.18);
+  border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--soft);letter-spacing:.02em}
+.syncbtn .sdot{width:8px;height:8px;border-radius:50%;background:var(--field2);flex:0 0 8px}
+.syncbtn.ok .sdot{background:var(--green)} .syncbtn.busy .sdot{background:var(--wheat2)} .syncbtn.err .sdot{background:var(--red)}
+.syncbtn.err{color:var(--red);border-color:rgba(194,66,56,.4)}
+.syncbox{background:var(--paper);border:1px solid rgba(22,35,58,.14);border-radius:12px;padding:14px 16px;box-shadow:var(--sh);margin-bottom:18px}
+.syncbox .st{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;word-break:break-all;
+  background:var(--field);border-radius:8px;padding:10px;margin-top:8px;user-select:all;-webkit-user-select:all}
+.eyebrow{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--soft);font-weight:700}
+h1{font-family:var(--sr);font-weight:400;font-size:26px;margin:6px 0 16px;line-height:1.2}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin:24px 0 10px;font-weight:700}
+p{margin:8px 0}
+.muted{color:var(--soft);font-size:13px}
+.view{display:none}
+.view.on{display:block}
+
+button{font-family:inherit;font-size:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+.btn{display:block;width:100%;min-height:52px;padding:12px 18px;border:none;border-radius:12px;
+  background:var(--blue);color:#fff;font-weight:600;font-size:16px;box-shadow:var(--sh);text-align:center}
+.btn:active{transform:translateY(1px)}
+.btn.paper{background:var(--paper);color:var(--ink);border:1.5px solid rgba(22,35,58,.18)}
+.btn.ghost{background:transparent;color:var(--soft);border:1.5px solid rgba(22,35,58,.18);box-shadow:none}
+.btn.danger{background:transparent;color:var(--red);border:1.5px solid rgba(194,66,56,.35);box-shadow:none}
+.btn.sm{min-height:42px;font-size:14px;padding:8px 14px}
+.row{display:flex;gap:9px}
+.row>*{flex:1}
+
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink);background:var(--paper);
+  border:1.5px solid rgba(22,35,58,.18);border-radius:10px;padding:11px;width:100%}
+textarea{min-height:120px;line-height:1.5}
+label.fld{display:block;margin-top:14px}
+label.fld>span{display:block;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);font-weight:700;margin-bottom:5px}
+
+/* --- overall progress --- */
+.overall{background:var(--paper);border:1px solid rgba(22,35,58,.14);border-radius:12px;padding:14px 16px;box-shadow:var(--sh);margin-bottom:20px}
+.overall .big{font-family:var(--sr);font-size:38px;line-height:1;display:flex;align-items:baseline;gap:8px}
+.overall .big small{font-size:14px;color:var(--soft);font-family:var(--ui);font-weight:600}
+.track{display:block;height:7px;background:var(--field2);border-radius:5px;overflow:hidden;margin-top:10px}
+.track i{display:block;height:100%;background:var(--blue);border-radius:5px;transition:width .4s ease}
+.track i.gold{background:var(--wheat2)}
+
+/* --- set cards --- */
+.setlist{list-style:none;margin:0;padding:0}
+.setlist li{margin-bottom:16px}
+.setcard{display:block;width:100%;text-align:left;padding:0;border:none;background:none}
+.tab{display:inline-block;margin-left:16px;padding:4px 11px 3px;background:var(--wheat);border:1px solid var(--wheat2);
+  border-bottom:none;border-radius:6px 6px 0 0;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;position:relative;z-index:1}
+.setbody{display:block;background:var(--paper);border:1px solid rgba(22,35,58,.14);border-radius:3px 11px 11px 11px;
+  box-shadow:var(--sh);padding:14px 15px 15px 24px;position:relative;overflow:hidden}
+.setbody::before{content:"";position:absolute;left:12px;top:0;bottom:0;width:1.5px;background:rgba(31,75,135,.45)}
+.setname{font-family:var(--sr);font-size:21px;line-height:1.2;display:block}
+.setmeta{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--soft)}
+.setmeta b{color:var(--ink);font-size:13px}
+.done{margin-left:auto;font-weight:700;font-size:13px;color:var(--blue);font-variant-numeric:tabular-nums}
+.done.full{color:var(--green)}
+
+/* --- card editor --- */
+.crow{background:var(--paper);border:1px solid rgba(22,35,58,.14);border-radius:10px;padding:9px;margin-bottom:8px}
+.crow .line{display:flex;gap:7px;align-items:center;margin-bottom:6px}
+.crow .line:last-child{margin-bottom:0}
+.crow input{padding:8px 10px;font-size:15px}
+.crow .num{flex:0 0 24px;font-size:11px;color:var(--soft);text-align:right;font-variant-numeric:tabular-nums}
+.crow .del{flex:0 0 38px;height:38px;border-radius:9px;border:1.5px solid rgba(22,35,58,.16);background:transparent;color:var(--red);font-size:20px;line-height:1}
+.dot{flex:0 0 10px;height:10px;border-radius:50%;background:var(--field2)}
+.dot.mid{background:var(--wheat2)}
+.dot.ok{background:var(--green)}
+
+/* --- study --- */
+.prog{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+.prog .c{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{flex:1;height:4px;background:rgba(22,35,58,.15);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);transition:width .3s ease}
+
+.card{background:var(--paper);border:1px solid rgba(22,35,58,.14);border-radius:12px;box-shadow:var(--sh);
+  padding:26px 22px 26px 32px;position:relative;overflow:hidden;text-align:center;min-height:180px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.card::before{content:"";position:absolute;left:18px;top:0;bottom:0;width:1.5px;background:rgba(31,75,135,.4)}
+.word{font-family:var(--sr);font-size:32px;line-height:1.15;word-break:break-word}
+.word.sm{font-size:24px}
+.uk{font-family:var(--sr);font-size:31px;line-height:1.2;color:var(--blue);word-break:break-word}
+.pron{font-size:16px;color:var(--soft);font-style:italic}
+.hint{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);font-weight:700}
+.sep{width:38px;height:1px;background:rgba(22,35,58,.2)}
+
+.opts{margin-top:12px}
+.opt{display:block;width:100%;text-align:left;min-height:52px;padding:12px 15px;margin-bottom:8px;
+  background:var(--paper);border:1.5px solid rgba(22,35,58,.16);border-radius:11px;
+  font-family:var(--sr);font-size:18px;box-shadow:var(--sh)}
+.opt.sel{border-color:var(--blue);border-width:2px}
+.opt.right{border-color:var(--green);background:rgba(44,122,94,.1);color:var(--green)}
+.opt.wrong{border-color:var(--red);background:rgba(194,66,56,.09);color:var(--red)}
+.spk{width:96px;height:96px;border-radius:50%;border:1.5px solid rgba(22,35,58,.18);background:var(--paper);
+  display:flex;align-items:center;justify-content:center;box-shadow:var(--sh);margin:4px auto}
+.spk svg{width:36px;height:36px}
+.spk.small{width:44px;height:44px;min-height:0}
+.spk.small svg{width:20px;height:20px}
+
+.score{font-family:var(--sr);font-size:60px;line-height:1}
+.score small{font-size:22px;color:var(--soft)}
+.misslist{list-style:none;padding:0;margin:8px 0 0}
+.misslist li{background:var(--paper);border:1px solid rgba(22,35,58,.13);border-left:3px solid var(--wheat2);
+  border-radius:0 9px 9px 0;padding:10px 13px;margin-bottom:7px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.misslist b{font-family:var(--sr);font-weight:400;font-size:17px}
+.misslist i{font-style:normal;color:var(--blue);font-family:var(--sr);font-size:17px;text-align:right}
+
+.seg{display:flex;background:var(--field2);border-radius:11px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:42px;border:none;background:transparent;border-radius:8px;font-weight:600;font-size:14px;color:var(--soft)}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(22,35,58,.2)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:#fff;
+  padding:11px 18px;border-radius:22px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.22s;z-index:60;max-width:88vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.divider{height:1px;background:rgba(22,35,58,.14);margin:24px 0}
+details summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0}
+.back{background:none;border:none;padding:8px 0;color:var(--soft);font-size:13px;font-weight:700}
+.stick{position:sticky;bottom:0;padding:12px 0;background:linear-gradient(rgba(228,231,226,0),var(--field) 35%)}
+.fail{background:#fff;border:2px solid var(--red);border-radius:10px;padding:16px;margin:16px;font-size:14px}
+@media (min-width:760px){
+  .wrap,.topbar-in{max-width:820px}
+  .setlist{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .setlist li{margin-bottom:0}
+  #v-set,#v-setup,#v-study,#v-result{max-width:560px;margin:0 auto}
+  #new-set{max-width:280px}
+  h1{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="mark">karto<em>t</em>éka <span style="font-weight:600;font-size:13px;color:var(--soft)">CZ–UA</span></div>
+    <button id="sync-btn" class="syncbtn" type="button" hidden title="Synchronizovat"><span class="sdot"></span><span id="sync-lbl">Sync</span></button>
+    <div class="tally" id="tally"></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ===== HOME ===== -->
+<section class="view on" id="v-home">
+  <div class="overall" id="overall"></div>
+  <div class="eyebrow">Sady slovíček</div>
+  <h1>Co si dnes zopakuješ?</h1>
+  <ul class="setlist" id="setlist"></ul>
+  <button class="btn paper" id="new-set">Vytvořit vlastní sadu</button>
+  <div class="divider"></div>
+  <details id="sync-details">
+    <summary>Synchronizace přes GitHub</summary>
+    <div class="syncbox" style="margin-top:10px">
+      <div class="st"><span id="sync-state">Nepřipojeno — postup zůstává jen v tomto prohlížeči.</span></div>
+      <div id="sync-off">
+        <label class="fld"><span>Přístupový token z GitHubu</span>
+          <input id="gh-token" type="password" placeholder="ghp_…" autocomplete="off" spellcheck="false"></label>
+        <button class="btn sm" id="gh-connect" style="margin-top:9px">Připojit a založit úložiště</button>
+        <div class="divider" style="margin:16px 0"></div>
+        <label class="fld"><span>Nebo vlož propojovací kód z druhého zařízení</span>
+          <input id="gh-pair" placeholder="vlož kód" autocomplete="off" spellcheck="false"></label>
+        <button class="btn paper sm" id="gh-usepair" style="margin-top:9px">Připojit kódem</button>
+      </div>
+      <div id="sync-on" hidden>
+        <div class="row" style="margin-top:10px">
+          <button class="btn sm" id="gh-sync">Synchronizovat teď</button>
+          <button class="btn paper sm" id="gh-code">Propojovací kód</button>
+        </div>
+        <div class="code" id="gh-codebox" hidden></div>
+        <button class="btn ghost sm" id="gh-off" style="margin-top:9px">Odpojit toto zařízení</button>
+      </div>
+    </div>
+  </details>
+  <details>
+    <summary>Zálohování souborem</summary>
+    <p class="muted">Postup se ukládá do tohoto prohlížeče. Zálohu stáhneš jako soubor <code>.json</code>, uložíš do Dropboxu a na druhém zařízení ji načteš zpátky.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn paper sm" id="export">Stáhnout zálohu</button>
+      <button class="btn paper sm" id="import-btn">Načíst zálohu</button>
+    </div>
+    <div id="fsa-wrap" hidden style="margin-top:9px">
+      <button class="btn paper sm" id="fsa-connect">Propojit se souborem v Dropboxu</button>
+      <p class="muted" id="fsa-state" style="margin-top:6px">Na počítači si vyber soubor ve složce Dropboxu — postup se do něj bude ukládat sám.</p>
+    </div>
+    <input type="file" id="import-file" accept="application/json,.json" hidden>
+    <div class="divider"></div>
+    <button class="btn ghost sm" id="reset-all">Vynulovat veškerý postup</button>
+  </details>
+</section>
+
+<!-- ===== SET ===== -->
+<section class="view" id="v-set">
+  <button class="back" data-go="home">← Zpět na sady</button>
+  <div class="eyebrow" id="set-eyebrow"></div>
+  <h1 id="set-title"></h1>
+  <div class="overall" id="set-progress"></div>
+  <button class="btn" id="to-study" style="margin-top:4px">Procvičovat</button>
+
+  <h2>Kartičky <span id="card-count"></span></h2>
+  <p class="muted" style="margin-top:-4px">Česky · ukrajinsky · výslovnost. Cokoli přepiš přímo v poli.</p>
+  <div id="cardrows"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn paper sm" id="add-card">Přidat kartičku</button>
+    <button class="btn ghost sm" id="rename-set">Přejmenovat sadu</button>
+    <button class="btn ghost sm" id="reset-set">Vynulovat postup</button>
+  </div>
+
+  <details style="margin-top:16px">
+    <summary>Vložit víc kartiček najednou</summary>
+    <p class="muted">Řádek = jedna kartička, části oddělené středníkem: <code>česky;ukrajinsky;výslovnost</code></p>
+    <textarea id="bulk" placeholder="chléb;хліб;chlib&#10;voda;вода;voda"></textarea>
+    <button class="btn paper sm" id="bulk-add" style="margin-top:8px">Přidat na konec</button>
+  </details>
+
+  <div class="divider"></div>
+  <button class="btn danger sm" id="del-set">Smazat celou sadu</button>
+</section>
+
+<!-- ===== SETUP ===== -->
+<section class="view" id="v-setup">
+  <button class="back" data-go="set">← Zpět na sadu</button>
+  <div class="eyebrow" id="setup-name"></div>
+  <h1>Nastavení kola</h1>
+
+  <div class="eyebrow">Režim</div>
+  <div class="opts" id="mode-pick">
+    <button class="opt" data-mode="flip">Kartičky — otočíš a řekneš si, jestli to umíš</button>
+    <button class="opt" data-mode="choice">Výběr ze 4 možností</button>
+    <button class="opt" data-mode="listen">Poslech — uslyšíš ukrajinsky a vybereš česky</button>
+  </div>
+
+  <div class="eyebrow" style="margin:20px 0 8px">Směr</div>
+  <div class="seg" id="dir-pick">
+    <button data-dir="cs" aria-pressed="true">česky → ukrajinsky</button>
+    <button data-dir="uk" aria-pressed="false">ukrajinsky → česky</button>
+  </div>
+
+  <div class="eyebrow" style="margin:20px 0 8px">Které kartičky</div>
+  <div class="seg" id="scope-pick">
+    <button data-scope="new" aria-pressed="true">Jen neumím</button>
+    <button data-scope="all" aria-pressed="false">Všechny</button>
+  </div>
+
+  <div class="eyebrow" style="margin:20px 0 8px">Kolik jich vzít</div>
+  <div class="seg" id="len-pick">
+    <button data-len="10" aria-pressed="true">10</button>
+    <button data-len="20" aria-pressed="false">20</button>
+    <button data-len="0" aria-pressed="false">Vše</button>
+  </div>
+
+  <p class="muted" style="margin-top:16px">Kartička jde stranou, až ji dáš dvakrát po sobě správně. Do té doby se ti bude v kole vracet.</p>
+  <div class="stick"><button class="btn" id="start">Spustit kolo</button></div>
+</section>
+
+<!-- ===== STUDY ===== -->
+<section class="view" id="v-study">
+  <button class="back" id="quit">← Ukončit kolo</button>
+  <div class="prog"><div class="c" id="pc"></div><div class="bar"><i id="pb" style="width:0"></i></div></div>
+
+  <div class="card" id="card">
+    <div class="hint" id="c-hint"></div>
+    <div class="word" id="c-front"></div>
+    <button class="spk" id="c-spk" type="button" hidden aria-label="Přehrát ukrajinsky">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+    </button>
+    <div id="c-answer" hidden>
+      <div class="sep" style="margin:2px auto 10px"></div>
+      <div class="uk" id="c-uk"></div>
+      <div class="pron" id="c-pron"></div>
+      <button class="spk small" id="c-spk2" type="button" aria-label="Přehrát ukrajinsky" style="margin-top:10px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="opts" id="answers"></div>
+  <div id="reveal-wrap" hidden style="margin-top:12px"><button class="btn" id="reveal">Otočit kartičku</button></div>
+  <div class="row" id="judge-wrap" hidden style="margin-top:12px">
+    <button class="btn paper" id="no">Ještě neumím</button>
+    <button class="btn" id="yes">Umím</button>
+  </div>
+  <div id="next-wrap" hidden style="margin-top:12px"><button class="btn" id="next">Další</button></div>
+</section>
+
+<!-- ===== RESULT ===== -->
+<section class="view" id="v-result">
+  <div class="eyebrow" id="res-name"></div>
+  <h1 style="margin-bottom:8px">Kolo je hotové</h1>
+  <div class="score" id="res-score"></div>
+  <p class="muted" id="res-line"></p>
+  <div class="overall" id="res-prog" style="margin-top:16px"></div>
+  <div id="res-miss"></div>
+  <div style="margin-top:22px">
+    <button class="btn" id="again" style="margin-bottom:9px">Další kolo</button>
+    <button class="btn ghost" data-go="home">Zpět na sady</button>
+  </div>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)},
+    $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))},
+    uid=function(){return Math.random().toString(36).slice(2,9)},
+    KEY="kartoteka-ua-v2", GKEY="kartoteka-ua-gh", FILE="kartoteka-ua.json";
+
+/* ============ SLOVNÍ ZÁSOBA ============ */
+var SEED=[
+["Pozdravy a zdvořilost",["ahoj|привіт|pryvit","dobrý den|добрий день|dobryj deň","dobré ráno|доброго ранку|dobroho ranku","dobrý večer|добрий вечір|dobryj večir","dobrou noc|на добраніч|na dobranič","na shledanou|до побачення|do pobačennja","děkuji|дякую|djakuju","prosím|будь ласка|buď laska","promiňte|вибачте|vybačte","ano|так|tak","ne|ні|ni","jak se máš?|як справи?|jak spravy?","mám se dobře|все добре|vse dobre","jak se jmenuješ?|як тебе звати?|jak tebe zvaty?","jmenuji se|мене звати|mene zvaty","těší mě|дуже приємно|duže pryjemno","nerozumím|я не розумію|ja ne rozumiju","mluvíte česky?|ви говорите чеською?|vy hovoryte českoju?","pomoc|допомога|dopomoha","nevím|я не знаю|ja ne znaju"]],
+["Otázky a základní slova",["kdo|хто|chto","co|що|ščo","kde|де|de","kam|куди|kudy","kdy|коли|koly","proč|чому|čomu","jak|як|jak","kolik|скільки|skiľky","který|який|jakyj","tady|тут|tut","tam|там|tam","teď|зараз|zaraz","potom|потім|potim","vždycky|завжди|zavždy","nikdy|ніколи|nikoly","také|також|takož","ale|але|ale","protože|тому що|tomu ščo","dobře|добре|dobre","špatně|погано|pohano"]],
+["Číslovky do 100",["nula|нуль|nul","jedna|один|odyn","dva|два|dva","tři|три|try","čtyři|чотири|čotyry","pět|п'ять|pjať","šest|шість|šisť","sedm|сім|sim","osm|вісім|visim","devět|дев'ять|devjať","deset|десять|desjať","jedenáct|одинадцять|odynadcjať","dvanáct|дванадцять|dvanadcjať","třináct|тринадцять|trynadcjať","čtrnáct|чотирнадцять|čotyrnadcjať","patnáct|п'ятнадцять|pjatnadcjať","šestnáct|шістнадцять|šistnadcjať","sedmnáct|сімнадцять|simnadcjať","osmnáct|вісімнадцять|visimnadcjať","devatenáct|дев'ятнадцять|devjatnadcjať","dvacet|двадцять|dvadcjať","dvacet jedna|двадцять один|dvadcjať odyn","dvacet pět|двадцять п'ять|dvadcjať pjať","třicet|тридцять|trydcjať","čtyřicet|сорок|sorok","padesát|п'ятдесят|pjatdesjat","šedesát|шістдесят|šistdesjat","sedmdesát|сімдесят|simdesjat","osmdesát|вісімдесят|visimdesjat","devadesát|дев'яносто|devjanosto","sto|сто|sto","první|перший|peršyj","druhý|другий|druhyj","třetí|третій|tretij"]],
+["Dny v týdnu",["pondělí|понеділок|ponedilok","úterý|вівторок|vivtorok","středa|середа|sereda","čtvrtek|четвер|četver","pátek|п'ятниця|pjatnycja","sobota|субота|subota","neděle|неділя|nedilja","týden|тиждень|tyždeň","víkend|вихідні|vychidni","dnes|сьогодні|sjohodni","zítra|завтра|zavtra","včera|вчора|včora"]],
+["Měsíce v roce",["leden|січень|sičeň","únor|лютий|lutyj","březen|березень|berezeň","duben|квітень|kvíteň","květen|травень|traveň","červen|червень|červeň","červenec|липень|lypeň","srpen|серпень|serpeň","září|вересень|vereseň","říjen|жовтень|žovteň","listopad|листопад|lystopad","prosinec|грудень|hrudeň","měsíc|місяць|misjac","rok|рік|rik"]],
+["Barvy",["barva|колір|kolir","červená|червоний|červonyj","modrá|синій|synij","světle modrá|блакитний|blakytnyj","zelená|зелений|zelenyj","žlutá|жовтий|žovtyj","oranžová|помаранчевий|pomarančevyj","fialová|фіолетовий|fioletovyj","růžová|рожевий|roževyj","hnědá|коричневий|koryčnevyj","šedá|сірий|siryj","černá|чорний|čornyj","bílá|білий|bilyj","zlatá|золотий|zolotyj","stříbrná|срібний|sribnyj","světlý|світлий|svitlyj","tmavý|темний|temnyj"]],
+["Rodina",["rodina|сім'я|simja","matka|мати|maty","máma|мама|mama","otec|батько|baťko","táta|тато|tato","syn|син|syn","dcera|дочка|dočka","bratr|брат|brat","sestra|сестра|sestra","babička|бабуся|babusja","dědeček|дідусь|didus","manžel|чоловік|čolovik","manželka|дружина|družyna","dítě|дитина|dytyna","děti|діти|dity","teta|тітка|titka","strýc|дядько|djaďko","vnuk|онук|onuk","vnučka|онука|onuka","kamarád|друг|druh","soused|сусід|susid"]],
+["Oblečení",["oblečení|одяг|odjah","tričko|футболка|futbolka","košile|сорочка|soročka","kalhoty|штани|štany","džíny|джинси|džynsy","sukně|спідниця|spidnycja","šaty|сукня|suknja","svetr|светр|svetr","mikina|кофта|kofta","bunda|куртка|kurtka","kabát|пальто|paľto","čepice|шапка|šapka","šála|шарф|šarf","rukavice|рукавички|rukavyčky","ponožky|шкарпетки|škarpetky","boty|взуття|vzuttja","tenisky|кросівки|krosivky","spodní prádlo|білизна|bilyzna","plavky|купальник|kupaľnyk","opasek|ремінь|remiň","kapsa|кишеня|kyšenja","knoflík|ґудзик|gudzyk","zip|блискавка|blyskavka","velikost|розмір|rozmir","obléct se|одягатися|odjahatysja","kabelka|сумка|sumka"]],
+["Věci v domě",["dům|будинок|budynok","byt|квартира|kvartyra","pokoj|кімната|kimnata","kuchyně|кухня|kuchnja","koupelna|ванна кімната|vanna kimnata","záchod|туалет|tualet","ložnice|спальня|spaľnja","obývací pokoj|вітальня|vitaľnja","předsíň|передпокій|peredpokij","dveře|двері|dveri","okno|вікно|vikno","podlaha|підлога|pidloha","strop|стеля|stelja","stěna|стіна|stina","stůl|стіл|stil","židle|стілець|stilec","postel|ліжко|ližko","skříň|шафа|šafa","police|полиця|polycja","pohovka|диван|dyvan","lednice|холодильник|cholodyľnyk","sporák|плита|plyta","trouba|духовка|duchovka","mikrovlnka|мікрохвильовка|mikrochvyľovka","myčka|посудомийна машина|posudomyjna mašyna","pračka|пральна машина|praľna mašyna","umyvadlo|раковина|rakovyna","sprcha|душ|duš","vana|ванна|vanna","zrcadlo|дзеркало|dzerkalo","lampa|лампа|lampa","světlo|світло|svitlo","klíč|ключ|ključ","ručník|рушник|rušnyk","talíř|тарілка|tarilka","hrnek|чашка|čaška","lžíce|ложка|ložka","vidlička|виделка|vydelka","nůž|ніж|niž","koberec|килим|kylym"]],
+["Věci na zahradě",["zahrada|сад|sad","záhon|грядка|hrjadka","tráva|трава|trava","trávník|газон|hazon","strom|дерево|derevo","keř|кущ|kušč","květina|квітка|kvitka","list|листок|lystok","kořen|корінь|koriň","plot|паркан|parkan","branka|хвіртка|chvirtka","sekačka|газонокосарка|hazonokosarka","hrábě|граблі|hrabli","lopata|лопата|lopata","motyka|сапа|sapa","kolečko|тачка|tačka","konev|лійка|lijka","hadice|шланг|šlanh","zahradní nůžky|секатор|sekator","kompost|компост|kompost","semínko|насіння|nasinnja","sazenice|розсада|rozsada","plevel|бур'ян|burjan","skleník|теплиця|teplycja","kůlna|сарай|saraj","zalévat|поливати|polyvaty","sázet|садити|sadyty","sekat trávu|косити траву|kosyty travu","ovoce|фрукти|frukty","zelenina|овочі|ovoči"]],
+["Jídlo a pití",["chléb|хліб|chlib","voda|вода|voda","mléko|молоко|moloko","káva|кава|kava","čaj|чай|čaj","pivo|пиво|pyvo","víno|вино|vyno","maso|м'ясо|mjaso","kuře|курка|kurka","ryba|риба|ryba","vejce|яйце|jajce","sýr|сир|syr","máslo|масло|maslo","cukr|цукор|cukor","sůl|сіль|siľ","polévka|суп|sup","brambory|картопля|kartoplja","rýže|рис|rys","těstoviny|макарони|makarony","mrkev|морква|morkva","cibule|цибуля|cybulja","česnek|часник|časnyk","rajče|помідор|pomidor","okurka|огірок|ohirok","jablko|яблуко|jabluko","banán|банан|banan","snídaně|сніданок|snidanok","oběd|обід|obid","večeře|вечеря|večerja","mám hlad|я голодний|ja holodnyj","je to dobré|смачно|smačno"]],
+["Tělo a u lékaře",["hlava|голова|holova","oko|око|oko","ucho|вухо|vucho","nos|ніс|nis","ústa|рот|rot","zub|зуб|zub","ruka|рука|ruka","noha|нога|noha","prst|палець|palec","záda|спина|spyna","břicho|живіт|žyvit","srdce|серце|serce","krev|кров|krov","kůže|шкіра|škira","lékař|лікар|likar","nemocnice|лікарня|likarnja","lékárna|аптека|apteka","lék|ліки|liky","bolest|біль|biľ","bolí mě|у мене болить|u mene boryť","teplota|температура|temperatura","nachlazení|застуда|zastuda","kašel|кашель|kašeľ","zdraví|здоров'я|zdorovja","pomozte!|допоможіть!|dopomožiť"]],
+["Doprava a město",["město|місто|misto","ulice|вулиця|vulycja","náměstí|площа|plošča","nádraží|вокзал|vokzal","zastávka|зупинка|zupynka","autobus|автобус|avtobus","tramvaj|трамвай|tramvaj","vlak|поїзд|pojizd","auto|машина|mašyna","kolo|велосипед|velosyped","jízdenka|квиток|kvytok","letiště|аеропорт|aeroport","obchod|магазин|mahazyn","pošta|пошта|pošta","banka|банк|bank","škola|школа|škola","úřad|установа|ustanova","kostel|церква|cerkva","park|парк|park","most|міст|mist","řeka|річка|rička","vlevo|ліворуч|livoruč","vpravo|праворуч|pravoruč","rovně|прямо|prjamo","daleko|далеко|daleko","blízko|близько|blyzko"]],
+["Základní slovesa",["být|бути|buty","mít|мати|maty","dělat|робити|robyty","jít|іти|ity","jet|їхати|jichaty","mluvit|говорити|hovoryty","říct|сказати|skazaty","vidět|бачити|bačyty","slyšet|чути|čuty","vědět|знати|znaty","rozumět|розуміти|rozumity","chtít|хотіти|chotity","moci|могти|mohty","muset|мусити|musyty","jíst|їсти|jisty","pít|пити|pyty","spát|спати|spaty","pracovat|працювати|pracjuvaty","číst|читати|čytaty","psát|писати|pysaty","učit se|вчитися|včytysja","koupit|купити|kupyty","platit|платити|platyty","pomáhat|допомагати|dopomahaty","čekat|чекати|čekaty","dát|дати|daty","vzít|взяти|vzjaty","bydlet|жити|žyty","mít rád|любити|ljubyty"]],
+["Čas a počasí",["počasí|погода|pohoda","slunce|сонце|sonce","déšť|дощ|došč","sníh|сніг|snih","vítr|вітер|viter","mrak|хмара|chmara","teplo|тепло|teplo","je zima|холодно|cholodno","je horko|спекотно|spekotno","jaro|весна|vesna","léto|літо|lito","podzim|осінь|osiň","zima|зима|zyma","ráno|ранок|ranok","den|день|deň","večer|вечір|večir","noc|ніч|nič","hodina|година|hodyna","minuta|хвилина|chvylyna","kolik je hodin?|котра година?|kotra hodyna"]],
+["Nákupy a peníze",["peníze|гроші|hroši","koruna|крона|krona","hřivna|гривня|hryvnja","cena|ціна|cina","drahý|дорогий|dorohyj","levný|дешевий|deševyj","účtenka|чек|ček","platit kartou|платити карткою|platyty kartkoju","hotovost|готівка|hotivka","sleva|знижка|znyžka","kolik to stojí?|скільки це коштує?|skiľky ce koštuje","košík|кошик|košyk","taška|пакет|paket","otevřeno|відчинено|vidčyneno","zavřeno|зачинено|začyneno","pokladna|каса|kasa","zboží|товар|tovar","vrátit|повернути|povernuty"]]
+];
+
+/* ============ ÚLOŽIŠTĚ ============ */
+var fsaHandle=null, saveTimer=null;
+function localGet(){ try{ return window.localStorage.getItem(KEY); }catch(e){ return null; } }
+function localSet(v){ try{ window.localStorage.setItem(KEY,v); }catch(e){} }
+
+function loadSync(){
+  var raw=localGet();
+  if(raw){ try{ var d=JSON.parse(raw); if(d&&d.sets&&d.sets.length) return d; }catch(e){} }
+  return null;
+}
+function persist(){
+  var val=JSON.stringify(db);
+  localSet(val);
+  if(window.storage){ try{ window.storage.set(KEY,val); }catch(e){} }
+  if(fsaHandle){ writeFile(val); }
+}
+function save(){ clearTimeout(saveTimer); saveTimer=setTimeout(function(){ persist(); ghSoon(); },300); }
+function writeFile(val){
+  fsaHandle.createWritable().then(function(w){ return w.write(val).then(function(){return w.close();}); })
+    .catch(function(){ });
+}
+
+/* ============ MODEL ============ */
+var db={sets:[]}, cur=null, ses=null;
+var setup={mode:"flip",dir:"cs",scope:"new",len:10};
+
+function now(){ return Date.now(); }
+function build(){
+  return { v:2, del:[], sets: SEED.map(function(s,si){
+    return { id:"s"+si, name:s[0], t:0, cards:s[1].map(function(l,ci){
+      var p=l.split("|");
+      return { id:"s"+si+"c"+ci, cs:p[0]||"", uk:p[1]||"", pr:p[2]||"", k:0, t:0 };
+    })};
+  })};
+}
+function tomb(id){ db.del=db.del||[]; db.del.push({id:id,t:now()}); }
+
+/* slouceni dvou databazi - u kazde kartic­ky vyhrava novejsi razitko */
+function mergeDB(a,b){
+  var del={};
+  (a.del||[]).concat(b.del||[]).forEach(function(d){ if(!del[d.id]||del[d.id]<d.t) del[d.id]=d.t; });
+  var map={}, order=[];
+  function take(s){
+    if(!map[s.id]){ map[s.id]={id:s.id,name:s.name,t:s.t||0,cards:{},order:[],max:s.t||0}; order.push(s.id); }
+    var m=map[s.id];
+    if((s.t||0)>=m.t){ m.name=s.name; m.t=s.t||0; }
+    (s.cards||[]).forEach(function(c){
+      if((c.t||0)>m.max) m.max=c.t||0;
+      var e=m.cards[c.id];
+      if(!e){ m.cards[c.id]=c; m.order.push(c.id); }
+      else if((c.t||0)>(e.t||0)) m.cards[c.id]=c;
+    });
+  }
+  (a.sets||[]).forEach(take); (b.sets||[]).forEach(take);
+  var out={v:2,del:Object.keys(del).map(function(id){return {id:id,t:del[id]};}),sets:[]};
+  order.forEach(function(sid){
+    var m=map[sid];
+    if(del[sid]&&del[sid]>=m.max) return;
+    var cards=[];
+    m.order.forEach(function(cid){
+      var c=m.cards[cid];
+      if(del[cid]&&del[cid]>=(c.t||0)) return;
+      cards.push(c);
+    });
+    out.sets.push({id:sid,name:m.name,t:m.t,cards:cards});
+  });
+  return out;
+}
+function known(c){ return c.k>=2; }
+function setStats(s){
+  var t=s.cards.length, d=0, m=0;
+  s.cards.forEach(function(c){ if(known(c)) d++; else if(c.k>0) m++; });
+  return { total:t, done:d, mid:m, pct: t? Math.round(d/t*100):0 };
+}
+
+/* ============ POMOCNÉ ============ */
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+function shuffle(a){ var x=a.slice(),i,j,t; for(i=x.length-1;i>0;i--){ j=Math.floor(Math.random()*(i+1)); t=x[i];x[i]=x[j];x[j]=t; } return x; }
+function show(id){ $$(".view").forEach(function(v){v.classList.remove("on");}); var el=$("#v-"+id); if(el) el.classList.add("on"); window.scrollTo(0,0); }
+function toast(m){ var t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(function(){t.classList.remove("on");},1900); }
+
+function speak(text){
+  if(!("speechSynthesis" in window)){ toast("Prohlížeč neumí číst nahlas"); return; }
+  try{
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang="uk-UA"; u.rate=.85;
+    var vs=window.speechSynthesis.getVoices()||[];
+    var v=vs.filter(function(x){return x.lang&&x.lang.toLowerCase().indexOf("uk")===0;})[0];
+    if(v) u.voice=v;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+if("speechSynthesis" in window){ try{ window.speechSynthesis.getVoices(); }catch(e){} }
+
+/* ============ DOMOVSKÁ ============ */
+function renderHome(){
+  var tot=0,dn=0;
+  db.sets.forEach(function(s){ var st=setStats(s); tot+=st.total; dn+=st.done; });
+  var pct=tot?Math.round(dn/tot*100):0;
+  $("#tally").textContent=db.sets.length+" sad · "+tot+" slovíček";
+  $("#overall").innerHTML='<div class="eyebrow">Celkový postup</div>'
+    +'<div class="big">'+pct+'<small>% naučeno</small></div>'
+    +'<div class="track"><i style="width:'+pct+'%"></i></div>'
+    +'<p class="muted" style="margin-bottom:0">'+dn+' z '+tot+' slovíček máš odloženo stranou</p>';
+
+  $("#setlist").innerHTML=db.sets.map(function(s){
+    var st=setStats(s);
+    return '<li><button class="setcard" data-set="'+s.id+'">'
+      +'<span class="tab">'+st.total+' slov</span>'
+      +'<span class="setbody"><span class="setname">'+esc(s.name)+'</span>'
+      +'<span class="setmeta"><b>'+st.done+'</b> umím · <b>'+(st.total-st.done)+'</b> zbývá'
+      +'<span class="done'+(st.pct===100?" full":"")+'">'+st.pct+' %</span></span>'
+      +'<span class="track"><i class="'+(st.pct===100?"gold":"")+'" style="width:'+st.pct+'%"></i></span>'
+      +'</span></button></li>';
+  }).join("");
+}
+
+/* ============ SADA ============ */
+function openSet(id){
+  cur=db.sets.filter(function(s){return s.id===id;})[0];
+  if(!cur){ show("home"); return; }
+  $("#set-eyebrow").textContent="Sada";
+  $("#set-title").textContent=cur.name;
+  renderSetProgress();
+  renderCards();
+  show("set");
+}
+function renderSetProgress(el){
+  var st=setStats(cur);
+  (el||$("#set-progress")).innerHTML='<div class="big">'+st.pct+'<small>% naučeno</small></div>'
+    +'<div class="track"><i class="'+(st.pct===100?"gold":"")+'" style="width:'+st.pct+'%"></i></div>'
+    +'<p class="muted" style="margin-bottom:0">'+st.done+' odloženo · '+st.mid+' rozpracováno · '+(st.total-st.done-st.mid)+' netknuto</p>';
+}
+function renderCards(){
+  $("#card-count").textContent="("+cur.cards.length+")";
+  $("#cardrows").innerHTML=cur.cards.map(function(c,i){
+    var d=known(c)?"ok":(c.k>0?"mid":"");
+    return '<div class="crow" data-id="'+c.id+'">'
+      +'<div class="line"><span class="num">'+(i+1)+'</span><span class="dot '+d+'"></span>'
+      +'<input class="cs" value="'+esc(c.cs)+'" placeholder="česky">'
+      +'<button class="del" type="button" aria-label="Smazat">×</button></div>'
+      +'<div class="line"><span class="num"></span><span class="dot" style="background:transparent"></span>'
+      +'<input class="uk" value="'+esc(c.uk)+'" placeholder="ukrajinsky">'
+      +'<input class="pr" value="'+esc(c.pr)+'" placeholder="výslovnost" style="max-width:40%"></div>'
+      +'</div>';
+  }).join("");
+}
+function readCards(){
+  if(!cur) return;
+  $$("#cardrows .crow").forEach(function(r){
+    var c=cur.cards.filter(function(x){return x.id===r.dataset.id;})[0];
+    if(!c) return;
+    var cs=r.querySelector(".cs").value.trim(), uk=r.querySelector(".uk").value.trim(), pr=r.querySelector(".pr").value.trim();
+    if(cs!==c.cs||uk!==c.uk||pr!==c.pr){ c.cs=cs; c.uk=uk; c.pr=pr; c.t=now(); }
+  });
+  save();
+}
+
+/* ============ KOLO ============ */
+function startSession(){
+  var pool=cur.cards.filter(function(c){ return c.cs&&c.uk; });
+  if(setup.scope==="new") pool=pool.filter(function(c){ return !known(c); });
+  if(!pool.length){ toast("V téhle sadě už umíš všechno"); return; }
+  pool=shuffle(pool);
+  if(setup.len>0) pool=pool.slice(0,setup.len);
+  ses={ queue:pool.slice(), start:pool.length, cleared:0, tries:0, hits:0, miss:[], answered:false };
+  show("study"); step();
+}
+function askSide(c){ return setup.dir==="cs"? c.cs : c.uk; }
+function ansSide(c){ return setup.dir==="cs"? c.uk : c.cs; }
+
+function step(){
+  if(!ses.queue.length){ finish(); return; }
+  ses.answered=false;
+  var c=ses.queue[0];
+  ses.cur=c;
+  $("#pc").textContent=ses.cleared+" / "+ses.start+" odloženo";
+  $("#pb").style.width=(ses.start? ses.cleared/ses.start*100:0)+"%";
+  $("#answers").innerHTML="";
+  $("#c-answer").hidden=true;
+  $("#reveal-wrap").hidden=true; $("#judge-wrap").hidden=true; $("#next-wrap").hidden=true;
+  $("#c-spk").hidden=true;
+
+  $("#c-uk").textContent=c.uk;
+  $("#c-pron").textContent=c.pr? "["+c.pr+"]" : "";
+
+  if(setup.mode==="listen"){
+    $("#c-hint").textContent="Poslechni si a vyber překlad";
+    $("#c-front").textContent="";
+    $("#c-front").className="word";
+    $("#c-spk").hidden=false;
+    speak(c.uk);
+    options(c, c.cs);
+    return;
+  }
+  var q=askSide(c);
+  $("#c-hint").textContent=setup.dir==="cs"?"Česky":"Ukrajinsky";
+  $("#c-front").textContent=q;
+  $("#c-front").className="word"+(q.length>16?" sm":"");
+  if(setup.dir==="uk") $("#c-spk").hidden=false;
+
+  if(setup.mode==="flip"){ $("#reveal-wrap").hidden=false; }
+  else { options(c, ansSide(c)); }
+}
+function options(c, correct){
+  var others=cur.cards.filter(function(x){return x.id!==c.id;})
+    .map(function(x){ return setup.mode==="listen"? x.cs : ansSide(x); })
+    .filter(function(x){ return x && x!==correct; });
+  var uniq=[],seen={};
+  others.forEach(function(o){ if(!seen[o]){seen[o]=1;uniq.push(o);} });
+  var opts=shuffle([correct].concat(shuffle(uniq).slice(0,3)));
+  $("#answers").innerHTML=opts.map(function(o){
+    return '<button class="opt" type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>';
+  }).join("");
+  $("#answers")._correct=correct;
+}
+function grade(ok){
+  var c=ses.cur||ses.queue[0];
+  ses.queue.shift();
+  ses.tries++;
+  if(ok){
+    ses.hits++; c.k=(c.k||0)+1; c.t=now();
+    if(known(c)){ ses.cleared++; }
+    else { ses.queue.push(c); }
+  } else {
+    c.k=0; c.t=now();
+    if(ses.miss.indexOf(c)<0) ses.miss.push(c);
+    ses.queue.splice(Math.min(3,ses.queue.length),0,c);
+  }
+  save();
+}
+function finish(){
+  var pct=ses.tries? Math.round(ses.hits/ses.tries*100):0;
+  $("#res-name").textContent=cur.name;
+  $("#res-score").innerHTML=pct+'<small> % úspěšnost</small>';
+  $("#res-line").textContent="Odložil jsi "+ses.cleared+" slovíček z "+ses.start+" · "+ses.tries+" odpovědí";
+  renderSetProgress($("#res-prog"));
+  if(ses.miss.length){
+    $("#res-miss").innerHTML='<h2>Zakoply jsi o tahle</h2><ul class="misslist">'+ses.miss.map(function(c){
+      return '<li><b>'+esc(c.cs)+'</b><i>'+esc(c.uk)+(c.pr?' <span style="color:var(--soft);font-size:14px">['+esc(c.pr)+']</span>':'')+'</i></li>';
+    }).join("")+'</ul>';
+  } else $("#res-miss").innerHTML="";
+  renderHome(); show("result");
+  ghSync(false);
+}
+
+/* ============ UDÁLOSTI ============ */
+$("#setlist").addEventListener("click",function(e){
+  var b=e.target.closest("[data-set]"); if(b) openSet(b.getAttribute("data-set"));
+});
+$$("[data-go]").forEach(function(b){ b.addEventListener("click",function(){
+  var g=b.getAttribute("data-go");
+  if(g==="home"){ readCards(); renderHome(); }
+  if(g==="set"&&cur){ renderSetProgress(); renderCards(); }
+  show(g);
+});});
+$("#new-set").addEventListener("click",function(){
+  var s={id:uid(),name:"Nová sada",t:now(),cards:[{id:uid(),cs:"",uk:"",pr:"",k:0,t:now()}]};
+  db.sets.push(s); save(); renderHome(); openSet(s.id);
+});
+$("#rename-set").addEventListener("click",function(){
+  if(!cur) return;
+  var n=prompt("Název sady:",cur.name); if(n!==null){ cur.name=n.trim()||cur.name; cur.t=now(); $("#set-title").textContent=cur.name; save(); }
+});
+$("#add-card").addEventListener("click",function(){
+  readCards(); cur.cards.push({id:uid(),cs:"",uk:"",pr:"",k:0,t:now()}); save(); renderCards();
+  var rows=$$("#cardrows .crow"); if(rows.length) rows[rows.length-1].querySelector(".cs").focus();
+});
+$("#cardrows").addEventListener("click",function(e){
+  if(!e.target.classList.contains("del")) return;
+  var row=e.target.closest(".crow"); readCards();
+  tomb(row.dataset.id);
+  cur.cards=cur.cards.filter(function(c){return c.id!==row.dataset.id;});
+  save(); renderCards(); renderSetProgress();
+});
+$("#cardrows").addEventListener("change",readCards);
+$("#bulk-add").addEventListener("click",function(){
+  readCards();
+  var lines=$("#bulk").value.split("\n"),n=0;
+  lines.forEach(function(l){
+    l=l.trim(); if(!l) return;
+    var p=l.split(/;|\t/).map(function(x){return x.trim();});
+    if(p.length>=2&&p[0]&&p[1]){ cur.cards.push({id:uid(),cs:p[0],uk:p[1],pr:p[2]||"",k:0,t:now()}); n++; }
+  });
+  cur.cards=cur.cards.filter(function(c){return c.cs||c.uk;});
+  $("#bulk").value=""; save(); renderCards(); renderSetProgress();
+  toast(n?("Přidáno "+n+" kartiček"):"Nenašel jsem žádný použitelný řádek");
+});
+$("#reset-set").addEventListener("click",function(){
+  if(!confirm("Vynulovat postup sady „"+cur.name+"“? Kartičky zůstanou, jen se všechny vrátí mezi neumím.")) return;
+  cur.cards.forEach(function(c){c.k=0;c.t=now();}); save(); renderCards(); renderSetProgress(); toast("Postup vynulován");
+});
+$("#del-set").addEventListener("click",function(){
+  if(!confirm("Opravdu smazat sadu „"+cur.name+"“ i s kartičkami?")) return;
+  tomb(cur.id);
+  db.sets=db.sets.filter(function(s){return s.id!==cur.id;}); cur=null; save(); renderHome(); show("home"); toast("Sada smazána");
+});
+$("#to-study").addEventListener("click",function(){
+  readCards();
+  if(cur.cards.filter(function(c){return c.cs&&c.uk;}).length<2){ toast("Potřebuješ aspoň dvě vyplněné kartičky"); return; }
+  $("#setup-name").textContent=cur.name; sync(); show("setup");
+});
+function sync(){
+  $$("#mode-pick .opt").forEach(function(b){ b.classList.toggle("sel", b.getAttribute("data-mode")===setup.mode); });
+  $$("#dir-pick button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-dir")===setup.dir)); });
+  $$("#scope-pick button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-scope")===setup.scope)); });
+  $$("#len-pick button").forEach(function(b){ b.setAttribute("aria-pressed", String(+b.getAttribute("data-len")===setup.len)); });
+  $("#dir-pick").style.opacity = setup.mode==="listen"? .4 : 1;
+}
+$("#mode-pick").addEventListener("click",function(e){ var b=e.target.closest("[data-mode]"); if(b){ setup.mode=b.getAttribute("data-mode"); sync(); }});
+$("#dir-pick").addEventListener("click",function(e){ var b=e.target.closest("[data-dir]"); if(b){ setup.dir=b.getAttribute("data-dir"); sync(); }});
+$("#scope-pick").addEventListener("click",function(e){ var b=e.target.closest("[data-scope]"); if(b){ setup.scope=b.getAttribute("data-scope"); sync(); }});
+$("#len-pick").addEventListener("click",function(e){ var b=e.target.closest("[data-len]"); if(b){ setup.len=+b.getAttribute("data-len"); sync(); }});
+$("#start").addEventListener("click",startSession);
+$("#quit").addEventListener("click",function(){ try{window.speechSynthesis.cancel();}catch(e){} renderSetProgress(); renderCards(); renderHome(); show("set"); });
+
+$("#reveal").addEventListener("click",function(){
+  $("#c-answer").hidden=false; $("#reveal-wrap").hidden=true; $("#judge-wrap").hidden=false;
+});
+$("#yes").addEventListener("click",function(){ grade(true); step(); });
+$("#no").addEventListener("click",function(){ grade(false); step(); });
+$("#c-spk").addEventListener("click",function(){ if(ses&&ses.cur) speak(ses.cur.uk); });
+$("#c-spk2").addEventListener("click",function(){ if(ses&&ses.cur) speak(ses.cur.uk); });
+$("#answers").addEventListener("click",function(e){
+  var b=e.target.closest(".opt"); if(!b||ses.answered) return;
+  ses.answered=true;
+  var correct=$("#answers")._correct, ok=b.getAttribute("data-v")===correct;
+  $$("#answers .opt").forEach(function(x){
+    x.disabled=true;
+    if(x.getAttribute("data-v")===correct) x.classList.add("right");
+    else if(x===b) x.classList.add("wrong");
+  });
+  $("#c-answer").hidden=false;
+  grade(ok);
+  if(ok){ setTimeout(step,700); } else { $("#next-wrap").hidden=false; }
+});
+$("#next").addEventListener("click",step);
+$("#again").addEventListener("click",function(){ $("#setup-name").textContent=cur.name; sync(); show("setup"); });
+
+/* ============ ZÁLOHA ============ */
+$("#export").addEventListener("click",function(){
+  try{
+    var blob=new Blob([JSON.stringify(db)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="kartoteka-ua-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    toast("Záloha stažena");
+  }catch(e){ toast("Stažení se nepodařilo"); }
+});
+$("#import-btn").addEventListener("click",function(){ $("#import-file").click(); });
+$("#import-file").addEventListener("change",function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);
+      if(!d||!d.sets||!d.sets.length) throw 0;
+      if(!confirm("Nahradit současná data zálohou? Postup v tomto zařízení se přepíše.")) return;
+      db=d; persist(); ghSoon(); renderHome(); show("home"); toast("Záloha načtena");
+    }catch(err){ toast("Soubor se nepodařilo přečíst"); }
+  };
+  r.readAsText(f); e.target.value="";
+});
+$("#reset-all").addEventListener("click",function(){
+  if(!confirm("Vynulovat postup ve všech sadách? Slovíčka zůstanou.")) return;
+  db.sets.forEach(function(s){ s.cards.forEach(function(c){c.k=0;c.t=now();}); });
+  persist(); ghSoon(); renderHome(); toast("Postup vynulován");
+});
+if(window.showSaveFilePicker){
+  $("#fsa-wrap").hidden=false;
+  $("#fsa-connect").addEventListener("click",function(){
+    window.showSaveFilePicker({suggestedName:"kartoteka-ua.json",types:[{description:"JSON",accept:{"application/json":[".json"]}}]})
+      .then(function(h){ fsaHandle=h; persist(); $("#fsa-state").textContent="Propojeno se souborem "+h.name+" — ukládám do něj průběžně."; toast("Soubor propojen"); })
+      .catch(function(){});
+  });
+}
+
+
+/* ============ SYNCHRONIZACE PŘES GITHUB GIST ============ */
+var GH={token:null,gist:null,last:0,busy:false,timer:null};
+function ghLoad(){ try{ var r=JSON.parse(window.localStorage.getItem(GKEY)||"null"); if(r){GH.token=r.t||null;GH.gist=r.g||null;GH.last=r.l||0;} }catch(e){} }
+function ghStore(){ try{ window.localStorage.setItem(GKEY,JSON.stringify({t:GH.token,g:GH.gist,l:GH.last})); }catch(e){} }
+function ghForget(){ GH.token=null;GH.gist=null;GH.last=0; try{ window.localStorage.removeItem(GKEY); }catch(e){} }
+
+function ghState(cls,label,detail){
+  var b=$("#sync-btn");
+  b.hidden=!GH.token;
+  b.className="syncbtn"+(cls?" "+cls:"");
+  $("#sync-lbl").textContent=label;
+  if(detail) $("#sync-state").textContent=detail;
+  $("#sync-off").hidden=!!GH.token;
+  $("#sync-on").hidden=!GH.token;
+}
+function ghTime(t){
+  if(!t) return "zatím nikdy";
+  var d=new Date(t), p=function(x){return x<10?"0"+x:""+x;};
+  var dnes=new Date(); dnes.setHours(0,0,0,0);
+  return (t>=dnes.getTime()?"dnes ":p(d.getDate())+"."+p(d.getMonth()+1)+". ")+p(d.getHours())+":"+p(d.getMinutes());
+}
+function ghIdle(){
+  ghState(GH.token?"ok":"", GH.token?"Sync":"Sync",
+    GH.token?("Připojeno. Naposledy synchronizováno "+ghTime(GH.last)+"."):"Nepřipojeno — postup zůstává jen v tomto prohlížeči.");
+}
+function ghApi(path,opts){
+  opts=opts||{};
+  opts.headers={"Authorization":"Bearer "+GH.token,"Accept":"application/vnd.github+json"};
+  return fetch("https://api.github.com"+path,opts).then(function(r){
+    if(r.status===401) throw new Error("Token neplatí nebo vypršel");
+    if(r.status===403) throw new Error("Tokenu chybí oprávnění gist");
+    if(r.status===404) throw new Error("Úložiště se nenašlo");
+    if(!r.ok) throw new Error("GitHub vrátil chybu "+r.status);
+    return r.json();
+  });
+}
+function ghFiles(){ var o={}; o[FILE]={content:JSON.stringify(db)}; return o; }
+
+function ghSync(manual){
+  if(!GH.token) return Promise.resolve();
+  if(GH.busy) return Promise.resolve();
+  if(ses&&ses.queue&&ses.queue.length&&!manual) return Promise.resolve();
+  GH.busy=true; ghState("busy","Sync…","Synchronizuji…");
+  var first=!GH.gist;
+  var p;
+  if(GH.gist){ p=ghApi("/gists/"+GH.gist); }
+  else {
+    p=ghApi("/gists?per_page=100").then(function(list){
+      var found=null;
+      (list||[]).forEach(function(g){ if(!found&&g.files&&g.files[FILE]) found=g; });
+      if(found){ first=false; return ghApi("/gists/"+found.id); }
+      return ghApi("/gists",{method:"POST",body:JSON.stringify({description:"Kartotéka CZ–UA — data",public:false,files:ghFiles()})});
+    });
+  }
+  return p.then(function(g){
+    GH.gist=g.id;
+    var f=g.files&&g.files[FILE];
+    if(!f) return null;
+    if(f.truncated&&f.raw_url) return fetch(f.raw_url).then(function(r){return r.text();});
+    return f.content;
+  }).then(function(txt){
+    if(txt&&!first){
+      var remote=null;
+      try{ remote=JSON.parse(txt); }catch(e){}
+      if(remote&&remote.sets){
+        db=mergeDB(db,remote);
+        persist();
+      }
+    }
+    return ghApi("/gists/"+GH.gist,{method:"PATCH",body:JSON.stringify({files:ghFiles()})});
+  }).then(function(){
+    GH.last=Date.now(); GH.busy=false; ghStore();
+    renderHome();
+    if(cur){ cur=db.sets.filter(function(s){return s.id===cur.id;})[0]||null; }
+    if(cur&&$("#v-set").classList.contains("on")){ renderCards(); renderSetProgress(); }
+    ghIdle();
+    if(manual) toast("Synchronizováno");
+  }).catch(function(err){
+    GH.busy=false;
+    ghState("err","Chyba","Synchronizace selhala: "+(err&&err.message?err.message:"není připojení")+". Data jsou v pořádku uložená v tomto zařízení.");
+    if(manual) toast(err&&err.message?err.message:"Synchronizace selhala");
+  });
+}
+function ghSoon(){ if(!GH.token) return; clearTimeout(GH.timer); GH.timer=setTimeout(function(){ ghSync(false); },4000); }
+
+$("#gh-connect").addEventListener("click",function(){
+  var t=$("#gh-token").value.trim();
+  if(!t){ toast("Vlož token"); return; }
+  GH.token=t; GH.gist=null; ghStore(); $("#gh-token").value="";
+  ghSync(true).then(function(){ if(GH.gist) toast("Úložiště založeno"); });
+});
+$("#gh-usepair").addEventListener("click",function(){
+  var c=$("#gh-pair").value.trim();
+  try{
+    var o=JSON.parse(decodeURIComponent(escape(atob(c))));
+    if(!o.t||!o.g) throw 0;
+    GH.token=o.t; GH.gist=o.g; GH.last=0; ghStore(); $("#gh-pair").value="";
+    ghSync(true);
+  }catch(e){ toast("Kód nedává smysl"); }
+});
+$("#gh-sync").addEventListener("click",function(){ ghSync(true); });
+$("#sync-btn").addEventListener("click",function(){ ghSync(true); });
+$("#gh-code").addEventListener("click",function(){
+  var box=$("#gh-codebox");
+  var code=btoa(unescape(encodeURIComponent(JSON.stringify({t:GH.token,g:GH.gist}))));
+  box.textContent=code; box.hidden=false;
+  if(navigator.clipboard){ navigator.clipboard.writeText(code).then(function(){toast("Kód zkopírován");},function(){}); }
+});
+$("#gh-off").addEventListener("click",function(){
+  if(!confirm("Odpojit toto zařízení? Slovíčka i postup tu zůstanou, jen se přestanou synchronizovat.")) return;
+  ghForget(); ghIdle(); toast("Odpojeno");
+});
+document.addEventListener("visibilitychange",function(){ if(document.hidden) ghSync(false); });
+
+/* ============ START ============ */
+try{
+  var loaded=loadSync();
+  db = loaded || build();
+  if(!loaded) persist();
+  renderHome();
+  ghLoad(); ghIdle();
+  if(GH.token) setTimeout(function(){ ghSync(false); },400);
+  if(window.storage && !loaded){
+    window.storage.get(KEY).then(function(r){
+      if(r&&r.value){ try{ var d=JSON.parse(r.value); if(d&&d.sets&&d.sets.length){ db=d; localSet(r.value); renderHome(); } }catch(e){} }
+    }).catch(function(){});
+  }
+}catch(err){
+  document.body.insertAdjacentHTML("afterbegin",'<div class="fail"><b>Aplikace se nespustila.</b><br>'+esc(err&&err.message)+'</div>');
+}
+})();
+</script>
+</body>
+</html>
