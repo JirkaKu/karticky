@@ -108,7 +108,9 @@ label.fld>span{display:block;font-size:11px;letter-spacing:.13em;text-transform:
 .dot.ok{background:var(--green)}
 
 /* --- study --- */
-.prog{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+.prog{display:flex;align-items:center;gap:10px;margin:8px 0 6px}
+.prog #pc2{margin-left:auto;color:var(--blue)}
+.again{font-size:12px;font-weight:600;color:var(--wheat2);margin-bottom:10px;text-align:center}
 .prog .c{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bar{flex:1;height:4px;background:rgba(22,35,58,.15);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--green);transition:width .3s ease}
@@ -287,14 +289,21 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0}
     <button data-len="0" aria-pressed="false">Vše</button>
   </div>
 
-  <p class="muted" style="margin-top:16px">Kartička jde stranou, až ji dáš dvakrát po sobě správně. Do té doby se ti bude v kole vracet.</p>
+  <div class="eyebrow" style="margin:20px 0 8px">Odložit kartičku po</div>
+  <div class="seg" id="need-pick">
+    <button data-need="1" aria-pressed="false">1× správně</button>
+    <button data-need="2" aria-pressed="true">2× správně za sebou</button>
+  </div>
+  <p class="muted" style="margin-top:16px" id="need-note"></p>
   <div class="stick"><button class="btn" id="start">Spustit kolo</button></div>
 </section>
 
 <!-- ===== STUDY ===== -->
 <section class="view" id="v-study">
   <button class="back" id="quit">← Ukončit kolo</button>
-  <div class="prog"><div class="c" id="pc"></div><div class="bar"><i id="pb" style="width:0"></i></div></div>
+  <div class="prog"><div class="c" id="pc"></div><div class="c" id="pc2"></div></div>
+  <div class="bar" style="margin-bottom:6px"><i id="pb" style="width:0"></i></div>
+  <div class="again" id="c-again" hidden>Tuhle už jsi měl. Ještě jednou správně a jde stranou.</div>
 
   <div class="card" id="card">
     <div class="hint" id="c-hint"></div>
@@ -394,7 +403,7 @@ var setup={mode:"flip",dir:"cs",scope:"new",len:10};
 
 function now(){ return Date.now(); }
 function build(){
-  return { v:2, del:[], sets: SEED.map(function(s,si){
+  return { v:2, del:[], need:2, needT:0, sets: SEED.map(function(s,si){
     return { id:"s"+si, name:s[0], t:0, cards:s[1].map(function(l,ci){
       var p=l.split("|");
       return { id:"s"+si+"c"+ci, cs:p[0]||"", uk:p[1]||"", pr:p[2]||"", k:0, t:0 };
@@ -421,6 +430,8 @@ function mergeDB(a,b){
   }
   (a.sets||[]).forEach(take); (b.sets||[]).forEach(take);
   var out={v:2,del:Object.keys(del).map(function(id){return {id:id,t:del[id]};}),sets:[]};
+  out.need=((a.needT||0)>=(b.needT||0))?(a.need||2):(b.need||2);
+  out.needT=Math.max(a.needT||0,b.needT||0);
   order.forEach(function(sid){
     var m=map[sid];
     if(del[sid]&&del[sid]>=m.max) return;
@@ -434,7 +445,8 @@ function mergeDB(a,b){
   });
   return out;
 }
-function known(c){ return c.k>=2; }
+function need(){ return db.need||2; }
+function known(c){ return (c.k||0)>=need(); }
 function setStats(s){
   var t=s.cards.length, d=0, m=0;
   s.cards.forEach(function(c){ if(known(c)) d++; else if(c.k>0) m++; });
@@ -543,8 +555,13 @@ function step(){
   ses.answered=false;
   var c=ses.queue[0];
   ses.cur=c;
-  $("#pc").textContent=ses.cleared+" / "+ses.start+" odloženo";
-  $("#pb").style.width=(ses.start? ses.cleared/ses.start*100:0)+"%";
+  var pts=ses.cleared*need();
+  ses.queue.forEach(function(x){ pts+=Math.min(x.k||0,need()); });
+  var max=ses.start*need();
+  $("#pb").style.width=(max? Math.round(pts/max*100):0)+"%";
+  $("#pc").textContent="Hotovo "+ses.cleared+" z "+ses.start;
+  $("#pc2").textContent="zbývá "+ses.queue.length;
+  $("#c-again").hidden=!((c.k||0)>0&&(c.k||0)<need());
   $("#answers").innerHTML="";
   $("#c-answer").hidden=true;
   $("#reveal-wrap").hidden=true; $("#judge-wrap").hidden=true; $("#next-wrap").hidden=true;
@@ -674,12 +691,20 @@ function sync(){
   $$("#dir-pick button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-dir")===setup.dir)); });
   $$("#scope-pick button").forEach(function(b){ b.setAttribute("aria-pressed", String(b.getAttribute("data-scope")===setup.scope)); });
   $$("#len-pick button").forEach(function(b){ b.setAttribute("aria-pressed", String(+b.getAttribute("data-len")===setup.len)); });
+  $$("#need-pick button").forEach(function(b){ b.setAttribute("aria-pressed", String(+b.getAttribute("data-need")===need())); });
+  $("#need-note").textContent = need()===1
+    ? "Kartička jde stranou hned po první správné odpovědi. Rychlejší, ale méně spolehlivé."
+    : "Kartička jde stranou, až ji dáš dvakrát po sobě správně. Do té doby se ti v kole vrací.";
   $("#dir-pick").style.opacity = setup.mode==="listen"? .4 : 1;
 }
 $("#mode-pick").addEventListener("click",function(e){ var b=e.target.closest("[data-mode]"); if(b){ setup.mode=b.getAttribute("data-mode"); sync(); }});
 $("#dir-pick").addEventListener("click",function(e){ var b=e.target.closest("[data-dir]"); if(b){ setup.dir=b.getAttribute("data-dir"); sync(); }});
 $("#scope-pick").addEventListener("click",function(e){ var b=e.target.closest("[data-scope]"); if(b){ setup.scope=b.getAttribute("data-scope"); sync(); }});
 $("#len-pick").addEventListener("click",function(e){ var b=e.target.closest("[data-len]"); if(b){ setup.len=+b.getAttribute("data-len"); sync(); }});
+$("#need-pick").addEventListener("click",function(e){
+  var b=e.target.closest("[data-need]"); if(!b) return;
+  db.need=+b.getAttribute("data-need"); db.needT=now(); save(); sync(); renderHome();
+});
 $("#start").addEventListener("click",startSession);
 $("#quit").addEventListener("click",function(){ try{window.speechSynthesis.cancel();}catch(e){} renderSetProgress(); renderCards(); renderHome(); show("set"); });
 
