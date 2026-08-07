@@ -212,6 +212,21 @@ details summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0}
       </div>
     </div>
   </details>
+  <details id="imp-details">
+    <summary>Přidat sady (import)</summary>
+    <div class="syncbox" style="margin-top:10px">
+      <p class="muted" style="margin-top:0">Formát: řádek <code>česky;ukrajinsky;výslovnost</code>. Řádek začínající <code>#</code> zakládá novou sadu a je jejím názvem. V jednom vložení může být sad víc.</p>
+      <textarea id="imp-text" placeholder="# Zvířata&#10;pes;собака;sobaka&#10;kočka;кіт;kit"></textarea>
+      <button class="btn sm" id="imp-run" style="margin-top:8px">Importovat vložený text</button>
+      <div class="divider" style="margin:16px 0"></div>
+      <div class="row">
+        <button class="btn paper sm" id="imp-file-btn">Ze souboru</button>
+        <button class="btn paper sm" id="imp-url-btn">Z odkazu</button>
+      </div>
+      <input type="file" id="imp-file" accept=".json,.txt,.csv,application/json,text/plain" hidden>
+      <p class="muted" style="margin-bottom:0">Existující sadu import doplní o chybějící kartičky, nezaloží druhou. Naučený postup zůstává.</p>
+    </div>
+  </details>
   <details>
     <summary>Zálohování souborem</summary>
     <p class="muted">Postup se ukládá do tohoto prohlížeče. Zálohu stáhneš jako soubor <code>.json</code>, uložíš do Dropboxu a na druhém zařízení ji načteš zpátky.</p>
@@ -795,6 +810,91 @@ if(window.showSaveFilePicker){
   });
 }
 
+
+/* ============ IMPORT SAD ============ */
+function hash(s){ var x=5381,i; for(i=0;i<s.length;i++){ x=((x<<5)+x+s.charCodeAt(i))>>>0; } return x.toString(36); }
+function setIdFor(name){ return "i"+hash(String(name).trim().toLowerCase()); }
+function cardIdFor(sid,cs,uk){ return sid+"c"+hash((cs+"|"+uk).toLowerCase()); }
+
+function parseSets(txt){
+  if(!txt) return [];
+  txt=String(txt).replace(/\r/g,"");
+  var t=txt.trim();
+  if(t.charAt(0)==="{"||t.charAt(0)==="["){
+    try{
+      var d=JSON.parse(t), arr=Array.isArray(d)?d:(d.sets||[]);
+      return arr.map(function(s){
+        return { name:s.name||"Načtená sada", cards:(s.cards||[]).map(function(c){
+          return { cs:(c.cs||c.front||"").trim(), uk:(c.uk||c.back||"").trim(), pr:(c.pr||c.pron||"").trim() };
+        }).filter(function(c){ return c.cs&&c.uk; }) };
+      }).filter(function(s){ return s.cards.length; });
+    }catch(e){ return []; }
+  }
+  var out=[],cs=null;
+  txt.split("\n").forEach(function(l){
+    l=l.trim(); if(!l) return;
+    if(l.charAt(0)==="#"){
+      cs={ name:l.replace(/^#+\s*/,"").replace(/^sada:\s*/i,"").trim()||"Načtená sada", cards:[] };
+      out.push(cs); return;
+    }
+    var p=l.split(/;|\t/).map(function(x){ return x.trim(); });
+    if(p.length<2||!p[0]||!p[1]) return;
+    if(!cs){ cs={name:"Načtená sada",cards:[]}; out.push(cs); }
+    cs.cards.push({cs:p[0],uk:p[1],pr:p[2]||""});
+  });
+  return out.filter(function(s){ return s.cards.length; });
+}
+
+function importSets(list){
+  if(!list.length){ toast("Nenašel jsem žádnou použitelnou kartičku"); return; }
+  var ns=0,nc=0,up=0,names=[];
+  list.forEach(function(s){
+    var sid=setIdFor(s.name), low=s.name.trim().toLowerCase();
+    var tgt=db.sets.filter(function(x){ return x.id===sid||String(x.name).trim().toLowerCase()===low; })[0];
+    if(!tgt){
+      tgt={ id:sid, name:s.name, t:now(), cards:[] };
+      db.sets.push(tgt); ns++; names.push(s.name);
+    }
+    db.del=(db.del||[]).filter(function(d){ return d.id!==tgt.id; });
+    s.cards.forEach(function(c){
+      var cid=cardIdFor(tgt.id,c.cs,c.uk);
+      var ex=tgt.cards.filter(function(x){ return x.id===cid; })[0];
+      if(ex){ if(c.pr&&ex.pr!==c.pr){ ex.pr=c.pr; ex.t=now(); up++; } return; }
+      db.del=(db.del||[]).filter(function(d){ return d.id!==cid; });
+      tgt.cards.push({ id:cid, cs:c.cs, uk:c.uk, pr:c.pr, k:0, t:now() });
+      nc++;
+    });
+  });
+  persist(); ghSoon(); renderHome();
+  var msg=[];
+  if(ns) msg.push(ns+(ns===1?" nová sada":" nové sady"));
+  if(nc) msg.push(nc+" kartiček");
+  if(up) msg.push(up+" opraveno");
+  toast(msg.length? ("Naimportováno: "+msg.join(", ")) : "Všechno už tam bylo");
+}
+
+$("#imp-run").addEventListener("click",function(){
+  importSets(parseSets($("#imp-text").value));
+  $("#imp-text").value="";
+});
+$("#imp-file-btn").addEventListener("click",function(){ $("#imp-file").click(); });
+$("#imp-file").addEventListener("change",function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){ importSets(parseSets(r.result)); };
+  r.onerror=function(){ toast("Soubor se nepodařilo přečíst"); };
+  r.readAsText(f); e.target.value="";
+});
+$("#imp-url-btn").addEventListener("click",function(){
+  var u=prompt("Vlož odkaz na soubor se sadou (raw text nebo JSON):","");
+  if(!u) return;
+  toast("Stahuji…");
+  fetch(u.trim()).then(function(r){
+    if(!r.ok) throw new Error("Server vrátil "+r.status);
+    return r.text();
+  }).then(function(t){ importSets(parseSets(t)); })
+   .catch(function(err){ toast("Stažení selhalo: "+(err&&err.message?err.message:"server odkaz nepovolil")); });
+});
 
 /* ============ SYNCHRONIZACE PŘES GITHUB GIST ============ */
 var GH={token:null,gist:null,last:0,busy:false,timer:null};
